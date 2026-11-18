@@ -77,10 +77,22 @@ export default function VisionInspector({ hasApiKey }) {
   const [customDescription, setCustomDescription] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(SAMPLE_INSPECTIONS[0].heuristicResult);
+  const [uploadError, setUploadError] = useState('');
 
   const handleFileUpload = (e) => {
+    setUploadError('');
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Security & file validation
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Invalid file format. Please upload an image file (JPEG, PNG, WEBP).');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setUploadError('File exceeds 8MB limit. Please upload a smaller photo.');
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -91,6 +103,9 @@ export default function VisionInspector({ hasApiKey }) {
         mimeType: file.type
       });
       setSelectedSample(null);
+    };
+    reader.onerror = () => {
+      setUploadError('Failed to read image file securely.');
     };
     reader.readAsDataURL(file);
   };
@@ -195,6 +210,13 @@ export default function VisionInspector({ hasApiKey }) {
               <span className="text-[10px] text-slate-500 mt-0.5">JPEG, PNG, WEBP (Window seals, filter, room)</span>
               <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
             </label>
+
+            {uploadError && (
+              <div className="mt-2.5 p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-rose-300 text-xs flex items-center gap-1.5" role="alert">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-400" />
+                <span>{uploadError}</span>
+              </div>
+            )}
 
             {userImageBase64 && (
               <div className="mt-3 relative rounded-xl overflow-hidden border border-slate-700 max-h-48">

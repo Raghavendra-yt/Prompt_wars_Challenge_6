@@ -59,9 +59,12 @@ export default function DirectImpactLedger({ airData, selectedCity }) {
         </div>
         <input
           type="range"
+          aria-label="Number of winter season days pledged for compounding protection"
           min="1"
           max="90"
           value={winterDaysPledged}
+          aria-valuenow={winterDaysPledged}
+          aria-valuetext={`${winterDaysPledged} winter days`}
           onChange={(e) => setWinterDaysPledged(Number(e.target.value))}
           className="w-full accent-emerald-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
         />

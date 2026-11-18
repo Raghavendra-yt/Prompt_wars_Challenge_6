@@ -86,6 +86,7 @@ export default function Navbar({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
+                aria-label="Search any global city or choose severe smog hotspot"
                 placeholder="Search any global city or choose hotspot..."
                 value={searchQuery}
                 onChange={handleSearchChange}

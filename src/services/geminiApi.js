@@ -3,8 +3,18 @@
 const LOCAL_STORAGE_KEY = 'aeroguard_gemini_api_key';
 
 export function getStoredApiKey() {
-  if (typeof localStorage === 'undefined') return '';
-  return localStorage.getItem(LOCAL_STORAGE_KEY) || '';
+  if (typeof localStorage !== 'undefined') {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) return saved;
+  }
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GEMINI_API_KEY) {
+      return import.meta.env.VITE_GEMINI_API_KEY.trim();
+    }
+  } catch (e) {
+    // Ignore in non-Vite environments
+  }
+  return '';
 }
 
 export function setStoredApiKey(key) {

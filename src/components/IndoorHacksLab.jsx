@@ -79,10 +79,13 @@ export default function IndoorHacksLab({ airData }) {
               </div>
               <input
                 type="range"
+                aria-label="Room Floor Area in square feet"
                 min="100"
                 max="800"
                 step="25"
                 value={roomSqFt}
+                aria-valuenow={roomSqFt}
+                aria-valuetext={`${roomSqFt} square feet`}
                 onChange={(e) => setRoomSqFt(Number(e.target.value))}
                 className="w-full accent-emerald-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
@@ -96,10 +99,13 @@ export default function IndoorHacksLab({ airData }) {
               </div>
               <input
                 type="range"
+                aria-label="Room ceiling height in feet"
                 min="8"
                 max="14"
                 step="0.5"
                 value={ceilingHeight}
+                aria-valuenow={ceilingHeight}
+                aria-valuetext={`${ceilingHeight} feet`}
                 onChange={(e) => setCeilingHeight(Number(e.target.value))}
                 className="w-full accent-emerald-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
@@ -113,10 +119,13 @@ export default function IndoorHacksLab({ airData }) {
               </div>
               <input
                 type="range"
+                aria-label="Box fan airflow rating in cubic feet per minute"
                 min="200"
                 max="550"
                 step="25"
                 value={fanCfm}
+                aria-valuenow={fanCfm}
+                aria-valuetext={`${fanCfm} cubic feet per minute`}
                 onChange={(e) => setFanCfm(Number(e.target.value))}
                 className="w-full accent-emerald-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
