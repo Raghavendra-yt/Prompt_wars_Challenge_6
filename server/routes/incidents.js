@@ -7,19 +7,32 @@ export const incidentsRouter = express.Router();
 // GET /api/incidents - list all incidents (optional filter by city)
 incidentsRouter.get('/', async (req, res) => {
   try {
-    const { city } = req.query;
-    let sql = 'SELECT * FROM incidents ORDER BY created_at DESC LIMIT 50';
-    let params = [];
+    const { city, limit = 100 } = req.query;
+    let sql = 'SELECT * FROM incidents ORDER BY created_at DESC LIMIT ?';
+    let params = [parseInt(limit) || 100];
 
     if (city) {
-      sql = 'SELECT * FROM incidents WHERE city = ? OR city = "Global" ORDER BY created_at DESC LIMIT 50';
-      params = [city];
+      sql = 'SELECT * FROM incidents WHERE city = ? OR city = "Global" ORDER BY created_at DESC LIMIT ?';
+      params = [city, parseInt(limit) || 100];
     }
 
     const incidents = await queryAll(sql, params);
     res.json({ success: true, count: incidents.length, incidents });
   } catch (err) {
     console.error('Error fetching incidents:', err);
+    res.status(500).json({ success: false, error: 'Database query failed' });
+  }
+});
+
+// GET /api/incidents/:id - get single incident by ID
+incidentsRouter.get('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const incident = await queryGet('SELECT * FROM incidents WHERE id = ?', [id]);
+    if (!incident) return res.status(404).json({ success: false, error: 'Incident not found' });
+    res.json({ success: true, incident });
+  } catch (err) {
+    console.error('Error fetching incident by ID:', err);
     res.status(500).json({ success: false, error: 'Database query failed' });
   }
 });

@@ -19,6 +19,7 @@ dist-ssr
 
 # SQLite Databases
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 

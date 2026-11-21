@@ -46,6 +46,11 @@ export function queryRun(sql, params = []) {
 
 // Database schema migration & initial seed data
 export async function initDatabase() {
+  // High-concurrency performance pragmas for pressure and stress resistance
+  await queryRun('PRAGMA journal_mode = WAL;');
+  await queryRun('PRAGMA busy_timeout = 5000;');
+  await queryRun('PRAGMA synchronous = NORMAL;');
+
   // 1. Incidents Table (Community Smog Patrol)
   await queryRun(`
     CREATE TABLE IF NOT EXISTS incidents (
