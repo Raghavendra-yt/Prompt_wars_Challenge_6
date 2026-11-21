@@ -1,70 +1,124 @@
-import React, { useState } from 'react';
-import { Users, AlertTriangle, MapPin, Plus, CheckCircle, ShieldAlert, Heart, Flame, Wind } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Users, AlertTriangle, MapPin, Plus, CheckCircle, ShieldAlert, Heart, Flame, Wind, Database } from 'lucide-react';
+import { getIncidents, createIncident, upvoteIncident, getCommunityStats } from '../services/apiClient';
 
 const INITIAL_COMMUNITY_REPORTS = [
   {
     id: 1,
+    city: 'New Delhi',
     neighborhood: 'South Extension, Sector 4',
     type: 'Open Waste Leaf Burning',
     severity: 'High',
     time: '25 mins ago',
     details: 'Security guards burning dry leaves and plastic scrap behind market complex. Heavy black smoke spreading.',
-    upvotes: 18,
+    upvotes: 19,
     status: 'Notified Ward Officer'
   },
   {
     id: 2,
+    city: 'Lahore',
     neighborhood: 'Gulberg III, Main Boulevard',
     type: 'Diesel Generator Black Smoke',
     severity: 'Severe',
     time: '1 hour ago',
     details: 'Unregulated commercial backup generator operating with faulty exhaust, venting at street sidewalk level.',
-    upvotes: 34,
+    upvotes: 35,
     status: 'Action In Progress'
   },
   {
     id: 3,
-    neighborhood: 'Liberty Chowk Community Center',
-    type: 'Community DIY Purifier Workshop',
+    city: 'New Delhi',
+    neighborhood: 'Rohini Sector 14 Community Hall',
+    type: 'Community DIY Purifier Win',
     severity: 'Positive Action',
     time: '3 hours ago',
     details: 'Neighbors assembled 14 Corsi-Rosenthal boxes for the local primary school classrooms! Clean air achieved.',
-    upvotes: 56,
+    upvotes: 58,
     status: 'Community Win'
   }
 ];
 
 export default function CommunitySmogPatrol({ selectedCity }) {
   const [reports, setReports] = useState(INITIAL_COMMUNITY_REPORTS);
+  const [stats, setStats] = useState({
+    totalCo2SavedKg: 4820,
+    totalPurifiersBuilt: 342,
+    incidentsNeutralized: 89,
+    totalCigarettesAvoided: 38500
+  });
+  const [isDbConnected, setIsDbConnected] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [neighborhood, setNeighborhood] = useState('');
   const [type, setType] = useState('Open Waste Leaf Burning');
   const [details, setDetails] = useState('');
   const [severity, setSeverity] = useState('High');
 
-  const handleSubmitReport = (e) => {
+  // Load from SQLite3 Backend
+  useEffect(() => {
+    let isMounted = true;
+    async function loadData() {
+      const [dbIncidents, dbStats] = await Promise.all([
+        getIncidents(selectedCity?.name),
+        getCommunityStats(selectedCity?.name)
+      ]);
+
+      if (isMounted) {
+        if (dbIncidents && dbIncidents.length > 0) {
+          setReports(dbIncidents);
+          setIsDbConnected(true);
+        }
+        if (dbStats) {
+          setStats(dbStats);
+          setIsDbConnected(true);
+        }
+      }
+    }
+    loadData();
+    return () => { isMounted = false; };
+  }, [selectedCity]);
+
+  const handleSubmitReport = async (e) => {
     e.preventDefault();
     if (!neighborhood || !details) return;
 
-    const newReport = {
+    const newReportPayload = {
+      city: selectedCity?.name || 'New Delhi',
+      neighborhood,
+      type,
+      severity,
+      details
+    };
+
+    // Optimistic UI update
+    const optimisticReport = {
       id: Date.now(),
+      city: selectedCity?.name || 'New Delhi',
       neighborhood,
       type,
       severity,
       time: 'Just now',
       details,
       upvotes: 1,
-      status: 'Reported to Community Patrol'
+      status: 'Reported to Patrol'
     };
-
-    setReports([newReport, ...reports]);
+    setReports([optimisticReport, ...reports]);
     setNeighborhood('');
     setDetails('');
     setShowForm(false);
+
+    // Save to SQLite3 Database
+    const saved = await createIncident(newReportPayload);
+    if (saved) {
+      setReports(prev => prev.map(r => r.id === optimisticReport.id ? saved : r));
+      setIsDbConnected(true);
+    }
   };
 
-  const handleUpvote = (id) => {
+  const handleUpvote = async (id) => {
+    // Optimistic UI update
     setReports(reports.map(r => r.id === id ? { ...r, upvotes: r.upvotes + 1 } : r));
+    // Persist to SQLite3
+    await upvoteIncident(id);
   };
 
   return (
@@ -78,7 +132,17 @@ export default function CommunitySmogPatrol({ selectedCity }) {
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Community Smog Patrol & Collective Action</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold text-white">Community Smog Patrol & Collective Action</h2>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ${
+                  isDbConnected 
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' 
+                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}>
+                  <Database className="w-3 h-3" />
+                  <span>{isDbConnected ? 'SQLite3 Database Active' : 'Local Offline Mode'}</span>
+                </span>
+              </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 Crowd-sourced pollution incident reporting, emergency mutual aid, and neighborhood clean-air defense in {selectedCity.name}.
               </p>
@@ -99,23 +163,23 @@ export default function CommunitySmogPatrol({ selectedCity }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
           <span className="text-[11px] text-slate-400 font-medium">Collective CO2 Cut</span>
-          <div className="text-xl font-extrabold text-teal-400 font-mono mt-0.5">4,820 kg</div>
-          <span className="text-[10px] text-slate-500">From 1,240 community members</span>
+          <div className="text-xl font-extrabold text-teal-400 font-mono mt-0.5">{stats.totalCo2SavedKg.toLocaleString()} kg</div>
+          <span className="text-[10px] text-slate-400">Aggregated from verified community shifts</span>
         </div>
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
           <span className="text-[11px] text-slate-400 font-medium">DIY Purifiers Built</span>
-          <div className="text-xl font-extrabold text-emerald-400 font-mono mt-0.5">342 Units</div>
-          <span className="text-[10px] text-slate-500">Protecting ~1,400 children & elders</span>
+          <div className="text-xl font-extrabold text-emerald-400 font-mono mt-0.5">{stats.totalPurifiersBuilt} Units</div>
+          <span className="text-[10px] text-slate-400">Protecting classrooms & households</span>
         </div>
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
           <span className="text-[11px] text-slate-400 font-medium">Incidents Neutralized</span>
-          <div className="text-xl font-extrabold text-orange-400 font-mono mt-0.5">89 Fires</div>
-          <span className="text-[10px] text-slate-500">Extinguished via rapid reporting</span>
+          <div className="text-xl font-extrabold text-orange-400 font-mono mt-0.5">{stats.incidentsNeutralized} Fires</div>
+          <span className="text-[10px] text-slate-400">Extinguished via rapid reporting</span>
         </div>
         <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
           <span className="text-[11px] text-slate-400 font-medium">Community Cigarettes Avoided</span>
-          <div className="text-xl font-extrabold text-rose-400 font-mono mt-0.5">38,500+</div>
-          <span className="text-[10px] text-slate-500">Lung toxic equivalent spared</span>
+          <div className="text-xl font-extrabold text-rose-400 font-mono mt-0.5">{stats.totalCigarettesAvoided.toLocaleString()}+</div>
+          <span className="text-[10px] text-slate-400">Lung toxic equivalent spared</span>
         </div>
       </div>
 
@@ -125,7 +189,7 @@ export default function CommunitySmogPatrol({ selectedCity }) {
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <h3 className="font-bold text-xs uppercase tracking-wider text-orange-400 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4" />
-              <span>Log a Local Smog Hotspot or Waste Fire</span>
+              <span>Log a Local Smog Hotspot or Waste Fire (Persisted to SQLite3)</span>
             </h3>
             <button type="button" onClick={() => setShowForm(false)} className="text-xs text-slate-400 hover:text-slate-200">
               Cancel
@@ -191,7 +255,7 @@ export default function CommunitySmogPatrol({ selectedCity }) {
             type="submit"
             className="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs shadow-md transition-all"
           >
-            Publish Live Hotspot Alert
+            Publish Live Hotspot to SQLite3 Patrol Feed
           </button>
         </form>
       )}
@@ -211,7 +275,7 @@ export default function CommunitySmogPatrol({ selectedCity }) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-xs text-white">{report.neighborhood}</span>
                   <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-medium">{report.type}</span>
-                  <span className="text-[10px] text-slate-500">• {report.time}</span>
+                  <span className="text-[10px] text-slate-400">• {report.city || selectedCity?.name}</span>
                 </div>
                 <p className="text-xs text-slate-300 mt-1 leading-relaxed">{report.details}</p>
               </div>
@@ -226,7 +290,7 @@ export default function CommunitySmogPatrol({ selectedCity }) {
               <button
                 onClick={() => handleUpvote(report.id)}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono transition-colors"
-                title="Verify or endorse report"
+                title="Verify or endorse report (persists to SQLite3)"
               >
                 <span>▲</span>
                 <span>{report.upvotes}</span>

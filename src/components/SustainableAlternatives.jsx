@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
-import { Flame, CheckCircle, ArrowRight, ShieldCheck, Leaf, TrendingDown, Award } from 'lucide-react';
+import { Flame, CheckCircle, ArrowRight, ShieldCheck, Leaf, TrendingDown, Award, Database } from 'lucide-react';
 import { SUSTAINABLE_ALTERNATIVES } from '../data/indoorHacks';
+import { recordPledge } from '../services/apiClient';
 
 export default function SustainableAlternatives() {
   const [pledgedActions, setPledgedActions] = useState({});
 
   const togglePledge = (idx) => {
-    setPledgedActions(prev => ({ ...prev, [idx]: !prev[idx] }));
+    const isNowPledged = !pledgedActions[idx];
+    setPledgedActions(prev => ({ ...prev, [idx]: isNowPledged }));
+
+    if (isNowPledged) {
+      const item = SUSTAINABLE_ALTERNATIVES[idx];
+      recordPledge({
+        actionType: item.sustainableAlternative,
+        co2SavedKg: parseFloat(item.co2SavedPerAction) || 4.2,
+        pm25PreventedGrams: parseFloat(item.pm25Avoided) || 18.0,
+        cigarettesAvoided: 3.5
+      });
+    }
   };
 
   const totalPledged = Object.values(pledgedActions).filter(Boolean).length;

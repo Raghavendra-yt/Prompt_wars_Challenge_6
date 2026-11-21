@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Wind, Key, Search, MapPin, Sparkles, AlertTriangle, ShieldCheck, Flame, Radio } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Wind, Key, Search, MapPin, Sparkles, AlertTriangle, ShieldCheck, Flame, Radio, Database } from 'lucide-react';
 import { FEATURED_CITIES, getAqiCategory } from '../data/cities';
 import { searchCities } from '../services/airQualityApi';
+import { checkBackendHealth } from '../services/apiClient';
 
 export default function Navbar({
   selectedCity,
@@ -16,6 +17,15 @@ export default function Navbar({
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isDbActive, setIsDbActive] = useState(false);
+
+  useEffect(() => {
+    async function checkHealth() {
+      const res = await checkBackendHealth();
+      if (res && res.connected) setIsDbActive(true);
+    }
+    checkHealth();
+  }, []);
 
   const aqiCat = currentAirData ? getAqiCategory(currentAirData.usAqi) : getAqiCategory(120);
 
@@ -148,6 +158,16 @@ export default function Navbar({
                 <span className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: aqiCat.hex }}></span>
                 <span className="font-bold font-mono" style={{ color: aqiCat.hex }}>AQI {currentAirData ? currentAirData.usAqi : '--'}</span>
               </div>
+            </div>
+
+            {/* SQLite3 Database Status Pill */}
+            <div className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-mono ${
+              isDbActive 
+                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' 
+                : 'bg-slate-900 text-slate-400 border-slate-800'
+            }`} title="SQLite3 Database & Express Backend Connection Status">
+              <Database className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{isDbActive ? 'SQLite3 Active' : 'Offline Storage'}</span>
             </div>
 
             {/* Gemini API Key Trigger */}

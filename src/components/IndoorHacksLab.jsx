@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Wind, Wrench, Droplets, CheckSquare, Square, DollarSign, Sparkles, AlertTriangle, Sprout, Layers } from 'lucide-react';
+import { ShieldCheck, Wind, Wrench, Droplets, CheckSquare, Square, DollarSign, Sparkles, AlertTriangle, Sprout, Layers, Database, Check } from 'lucide-react';
 import { INDOOR_HACKS } from '../data/indoorHacks';
 import { calculateRoomFiltration } from '../services/impactEngine';
+import { recordPurifierBuild } from '../services/apiClient';
 
 export default function IndoorHacksLab({ airData }) {
   // CADR Lab State
@@ -9,6 +10,7 @@ export default function IndoorHacksLab({ airData }) {
   const [ceilingHeight, setCeilingHeight] = useState(9);
   const [fanCfm, setFanCfm] = useState(350);
   const [filterType, setFilterType] = useState('merv13'); // 'merv13' | 'merv11' | 'hepa'
+  const [loggedToDb, setLoggedToDb] = useState(false);
 
   // Checklist state for DIY Assembly
   const [completedSteps, setCompletedSteps] = useState({});
@@ -20,6 +22,17 @@ export default function IndoorHacksLab({ airData }) {
   const diyCost = 32;
   const commercialHepaCost = 350;
   const dollarsSaved = commercialHepaCost - diyCost;
+
+  const handleLogBuild = async () => {
+    setLoggedToDb(true);
+    await recordPurifierBuild({
+      roomSqFt,
+      cadrCfm: filtration.effectiveCadr,
+      ach: filtration.ach,
+      dollarsSaved
+    });
+    setTimeout(() => setLoggedToDb(false), 4000);
+  };
 
   const toggleStep = (stepIdx) => {
     setCompletedSteps(prev => ({ ...prev, [stepIdx]: !prev[stepIdx] }));
@@ -208,6 +221,19 @@ export default function IndoorHacksLab({ airData }) {
                 +${dollarsSaved} Saved
               </div>
             </div>
+
+            {/* Log Build to SQLite3 Button */}
+            <button
+              onClick={handleLogBuild}
+              className={`w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                loggedToDb
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700'
+              }`}
+            >
+              {loggedToDb ? <Check className="w-4 h-4 text-emerald-400" /> : <Database className="w-4 h-4 text-emerald-400" />}
+              <span>{loggedToDb ? 'Logged to SQLite3 Community Defense Ledger! ✓' : 'Log Completed Unit to Community Database (+1)'}</span>
+            </button>
 
           </div>
 

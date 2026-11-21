@@ -108,10 +108,29 @@ flowchart TD
 ## 💻 Tech Stack
 
 - **Frontend Core**: React 18, Vite 6, Tailwind CSS, Lucide Icons
+- **Backend & API**: Express.js REST API with CORS, rate-limiting, and error-handling
+- **Database Engine**: SQLite3 (`server/aeroguard.db`) storing incidents, community impact, and purifier builds
 - **Data Visualization**: Recharts (diurnal atmospheric curves, AQI spectrum bars)
 - **Generative AI**: Google Gemini 2.5 Flash / Gemini 1.5 Pro via Google AI Studio API (`@google/genai` compatible REST endpoints)
 - **Live Environmental Data**: Open-Meteo Free Global Air Quality & Geocoding APIs (No API key required)
 - **Accessibility**: Web Speech API (speechSynthesis) for ambient voice advisories
+
+---
+
+## 🗄️ Backend REST API & SQLite3 Database Architecture
+
+AeroGuard AI features a production-ready Express backend connected to an embedded SQLite3 database (`server/aeroguard.db`):
+
+| Method & Route | Purpose | SQLite3 Table |
+| :--- | :--- | :--- |
+| `GET /api/health` | System health check & SQLite3 status | System state |
+| `GET /api/incidents?city=...` | Retrieves crowd-sourced smog hotspots | `incidents` |
+| `POST /api/incidents` | Reports a new open burning or smoke incident | `incidents` |
+| `POST /api/incidents/:id/upvote` | Atomically increments verification upvotes | `incidents` |
+| `GET /api/impact/stats` | Aggregated community CO₂ and PM2.5 savings | `community_impact` |
+| `POST /api/impact/pledge` | Records a pledged sustainable habit shift | `community_impact` |
+| `POST /api/impact/purifier` | Records a verified Corsi-Rosenthal DIY build | `purifier_builds` |
+| `POST /api/ai/optimize-routine` | Server-side Gemini 2.5 Flash multi-agent reasoning | AI Pipeline |
 
 ---
 
@@ -124,11 +143,17 @@ cd aeroguard-ai
 npm install
 \`\`\`
 
-### 2. Run the Development Server
+### 2. Run the Express Backend & Database
+\`\`\`bash
+npm run server
+\`\`\`
+The Express backend with SQLite3 database starts on `http://localhost:5000`.
+
+### 3. Run the Frontend (Vite)
 \`\`\`bash
 npm run dev
 \`\`\`
-The application will launch at `http://localhost:3000` (or `http://localhost:5173`).
+The frontend starts on `http://localhost:3000` (or `3001`), automatically proxying all `/api` calls to the backend on `5000`.
 
 ### 3. Build for Production
 \`\`\`bash
