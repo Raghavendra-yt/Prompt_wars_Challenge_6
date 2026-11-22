@@ -97,6 +97,18 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Serve static frontend build in production
+const distPath = path.join(__dirname, '../dist');
+app.use(express.static(distPath));
+
+// Client-side SPA routing fallback
+app.use((req, res, next) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api')) {
+    return res.sendFile(path.join(distPath, 'index.html'));
+  }
+  next();
+});
+
 // Global Secure Error Handler (Never leaks sensitive stack traces)
 app.use((err, req, res, next) => {
   console.error('[Unhandled Server Error]:', err.message);
