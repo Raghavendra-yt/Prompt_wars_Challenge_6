@@ -1,6 +1,6 @@
 // AeroGuard AI Unified API Client (Communicates with Express + SQLite3 Backend)
 
-const API_BASE = '/api';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
 /**
  * Fetch community incidents from SQLite3 database

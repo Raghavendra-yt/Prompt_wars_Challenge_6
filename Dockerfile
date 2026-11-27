@@ -1,31 +1,23 @@
-# Production Dockerfile for AeroGuard AI (Cloud Run, Railway, Render, Docker)
-FROM node:22-alpine AS builder
+# Production Dockerfile for AeroGuard AI Backend
+FROM node:22-slim
 
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
-RUN npm ci
+# Install build dependencies for native modules (sqlite3)
+RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 
-# Copy source and build static frontend
+# Copy package manifests and install dependencies
+COPY package*.json ./
+RUN npm install
+
+# Copy application source
 COPY . .
-RUN npm run build
 
-# Production Runner Stage
-FROM node:22-alpine AS runner
+# Build frontend if present (falls back gracefully)
+RUN npm run build || true
 
-WORKDIR /app
 ENV NODE_ENV=production
-ENV PORT=8080
+ENV PORT=5000
+EXPOSE 5000 8080 10000
 
-# Copy built artifacts and dependencies
-COPY package*.json ./
-RUN npm ci --only=production
-
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/scripts ./scripts
-
-EXPOSE 8080
-
-CMD ["npm", "start"]
+CMD ["npm", "run", "server"]
